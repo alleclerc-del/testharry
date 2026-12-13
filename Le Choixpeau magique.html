@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le Choixpeau magique</title>
+<meta name="claude:search" content="Jeu interactif en français : un test du Choixpeau magique à la Harry Potter. On choisit qui on est parmi plusieurs membres d'une famille, on répond à des questions personnalisées, puis on découvre sa maison de Poudlard avec un résultat détaillé. Interface plein écran pour tablette, fond nuit étoilée avec des bougies flottantes. Autres noms : quiz des maisons, test de répartition.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Choixpeau">
+<meta name="theme-color" content="#0f1430">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700;800&family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* Plan : salle aux bougies. Nuit bleu encre, or chandelle, parchemin pour les réponses.
+   Une seule ambiance (thème sombre assumé). Mise en page : un écran à la fois, plein cadre. */
+:root{
+  --night:#0f1430; --night-2:#1a2250; --gold:#f0c35a; --paper:#f6edd6; --ink:#0f1430; --muted:#b4bbd9;
+  --g:#a4161f; --s:#1d6b45; --p:#f0b323; --r:#254f9e;
+  --display:"Cinzel Decorative",Georgia,"Times New Roman",serif;
+  --body:"Alegreya Sans","Trebuchet MS","Helvetica Neue",Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--paper);font-family:var(--body);font-size:20px;line-height:1.35;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+h1,h2,h3,p{margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#candles{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#app{position:relative;z-index:1;height:100%}
+.screen{display:none;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(22px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+.screen.on{display:flex;flex-direction:column;animation:rise .45s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.wrap{width:100%;max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:22px;flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+/* Accueil */
+#welcome .wrap{justify-content:center;align-items:center;text-align:center;gap:30px}
+.kicker{font-size:18px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.title{font-family:var(--display);font-weight:900;font-size:clamp(40px,8vw,84px);line-height:1.05;color:var(--gold)}
+.lead{font-size:clamp(20px,2.6vw,26px);color:var(--paper);max-width:34ch}
+.who-title{font-weight:800;font-size:clamp(24px,3vw,32px)}
+.who-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%}
+@media (max-width:520px){.who-grid{grid-template-columns:1fr}}
+.who{display:flex;align-items:center;gap:18px;min-height:96px;padding:16px 22px;border-radius:22px;border:3px solid transparent;background:var(--paper);color:var(--ink);text-align:left;font-weight:800;font-size:clamp(26px,3.4vw,34px);transition:transform .12s,border-color .12s}
+.who:active{transform:scale(.97);border-color:var(--gold)}
+.who .ini{flex:none;width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--gold);display:grid;place-items:center;font-family:var(--display);font-weight:900;font-size:28px}
+
+/* Questions */
+.bar{display:flex;align-items:center;gap:14px}
+.ghost{min-height:48px;min-width:48px;padding:0 18px;border-radius:999px;border:2px solid var(--muted);background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:18px}
+.ghost:active{background:var(--night-2)}
+.ghost svg{width:22px;height:22px;flex:none}
+.prog{flex:1;display:flex;flex-direction:column;gap:7px}
+.prog-label{font-weight:700;font-size:18px;color:var(--muted);font-variant-numeric:tabular-nums}
+.track{height:10px;border-radius:99px;background:var(--night-2);overflow:hidden}
+.fill{height:100%;width:0;background:var(--gold);border-radius:99px;transition:width .35s ease}
+.hesite{display:none;align-self:flex-start;padding:8px 16px;border-radius:99px;background:var(--gold);color:var(--ink);font-weight:800;font-size:18px}
+.hesite.on{display:block}
+.q{font-weight:800;font-size:clamp(28px,4.4vw,44px);line-height:1.15;padding:6px 2px 4px}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.ans{display:flex;align-items:center;gap:16px;min-height:88px;padding:14px 20px;border-radius:20px;border:3px solid transparent;background:var(--paper);color:var(--ink);text-align:left;font-weight:700;font-size:clamp(21px,2.7vw,27px);line-height:1.2;width:100%;transition:transform .12s,border-color .12s,background .12s}
+.ans .k{flex:none;width:38px;height:38px;border-radius:50%;border:2.5px solid var(--ink);display:grid;place-items:center;font-size:19px;font-weight:800}
+.ans:active{transform:scale(.98)}
+.ans.picked{border-color:var(--gold);background:#fff0b8;box-shadow:0 0 0 4px rgba(240,195,90,.35)}
+.ans.picked .k{background:var(--ink);color:var(--gold)}
+
+/* Suspense */
+#wait .wrap{justify-content:center;align-items:center;text-align:center}
+.wait-line{font-family:var(--display);font-weight:700;font-size:clamp(28px,5vw,52px);color:var(--gold);min-height:2.4em;display:flex;align-items:center;justify-content:center;animation:flick 1.6s ease-in-out infinite}
+@keyframes flick{0%,100%{opacity:1}50%{opacity:.55}}
+.skip{color:var(--muted);font-size:18px}
+
+/* Résultat */
+#result{padding:0}
+#result .wrap{max-width:none;gap:0}
+.hero{padding:max(28px,env(safe-area-inset-top)) 22px 34px;background:var(--hc);color:var(--hi);display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.hero-in{width:100%;max-width:820px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.hero .small{font-weight:800;font-size:20px;letter-spacing:.16em;text-transform:uppercase;opacity:.9}
+.hero .name{font-family:var(--display);font-weight:900;font-size:clamp(46px,10vw,104px);line-height:1}
+.hero .traits{font-weight:800;font-size:clamp(20px,2.8vw,28px)}
+.hero .txt{font-size:clamp(21px,2.7vw,27px);max-width:34ch;line-height:1.3}
+.emb{width:120px;height:120px}
+.card{margin:22px auto 0;width:calc(100% - 44px);max-width:820px;background:var(--paper);color:var(--ink);border-radius:24px;padding:24px 26px;display:flex;flex-direction:column;gap:14px}
+.card h3{font-weight:800;font-size:24px}
+.row{display:grid;grid-template-columns:170px 1fr 56px;align-items:center;gap:12px;font-weight:700;font-size:20px}
+.row .lab{display:flex;align-items:center;gap:8px}
+.row .lab span:first-child{font-family:"DejaVu Sans",Arial,sans-serif;width:22px;text-align:center}
+.meter{height:20px;border-radius:99px;background:#dcd2b8;overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:99px;transition:width 1s cubic-bezier(.2,.8,.2,1);border-right:2px solid rgba(15,20,48,.25)}
+.row .pc{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:19px;color:#3a4062}
+.actions{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;padding:22px 22px max(30px,env(safe-area-inset-bottom))}
+.btn{min-height:58px;padding:0 28px;border-radius:999px;border:3px solid var(--gold);background:var(--gold);color:var(--ink);font-weight:800;font-size:22px}
+.btn.alt{background:transparent;color:var(--paper);border-color:var(--muted)}
+.btn:active{transform:scale(.97)}
+@media (max-width:560px){.row{grid-template-columns:130px 1fr 48px;font-size:18px}}
+
+/* Petits : plus grand, bouton d'écoute en avant */
+.young .q{font-size:clamp(34px,5.6vw,56px)}
+.young .ans{min-height:104px;font-size:clamp(25px,3.4vw,33px)}
+.young #listenBtn{background:var(--gold);border-color:var(--gold);color:var(--ink);min-height:60px;padding:0 22px;font-size:21px}
+.young #listenBtn span{display:inline}
+
+/* Téléphones */
+@media (max-width:560px){
+  body{font-size:18px}
+  .screen{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+  .wrap{gap:16px}
+  #welcome .wrap{gap:20px}
+  .kicker{font-size:15px}
+  .who-grid{gap:10px}
+  .who{min-height:72px;padding:10px 16px;gap:14px;font-size:24px;border-radius:18px}
+  .who .ini{width:46px;height:46px;font-size:23px}
+  .bar{gap:10px}
+  .ghost span{display:none}
+  .ghost{padding:0;width:48px}
+  .young #listenBtn{width:auto;padding:0 18px}
+  .young #listenBtn span{display:inline}
+  .prog-label{font-size:16px}
+  .q{font-size:clamp(25px,7vw,32px)}
+  .young .q{font-size:clamp(30px,8.4vw,38px)}
+  .answers{gap:10px}
+  .ans{min-height:74px;padding:10px 14px;gap:12px;font-size:20px;border-radius:16px}
+  .young .ans{min-height:92px;font-size:24px}
+  .ans .k{width:34px;height:34px;font-size:17px}
+  .hero{padding-bottom:26px}
+  .emb{width:96px;height:96px}
+  .card{width:calc(100% - 28px);padding:18px 16px;margin-top:16px}
+  .row{grid-template-columns:132px 1fr 46px;gap:8px;font-size:16px}
+  .meter{height:16px}
+  .btn{min-height:54px;padding:0 22px;font-size:20px}
+}
+@media (max-height:480px) and (orientation:landscape){
+  #welcome .wrap{justify-content:flex-start}
+  .title{font-size:40px}
+  .q{font-size:26px}
+}
+</style>
+</head>
+<body>
+<canvas id="candles" aria-hidden="true"></canvas>
+<div id="app">
+
+<section id="welcome" class="screen on" aria-labelledby="t-welcome">
+  <div class="wrap">
+    <div class="kicker">Poudlard vous attend</div>
+    <h1 class="title" id="t-welcome">Le Choixpeau magique</h1>
+    <p class="lead">Réponds sans trop réfléchir. Le Choixpeau lit dans ta façon de choisir.</p>
+    <h2 class="who-title">Qui es-tu ?</h2>
+    <div class="who-grid" id="whoGrid"></div>
+  </div>
+</section>
+
+<section id="quiz" class="screen" aria-live="polite">
+  <div class="wrap">
+    <div class="bar">
+      <button class="ghost" id="backBtn" type="button" aria-label="Question précédente">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        <span>Retour</span>
+      </button>
+      <div class="prog">
+        <div class="prog-label" id="progLabel"></div>
+        <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="track"><div class="fill" id="fill"></div></div>
+      </div>
+      <button class="ghost" id="listenBtn" type="button" aria-label="Écouter la question">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>
+        <span>Écouter</span>
+      </button>
+    </div>
+    <div class="hesite" id="hesite">Le Choixpeau hésite… une dernière question</div>
+    <h2 class="q" id="qText"></h2>
+    <div class="answers" id="answers"></div>
+  </div>
+</section>
+
+<section id="wait" class="screen" aria-live="polite">
+  <div class="wrap">
+    <div class="wait-line" id="waitLine"></div>
+    <button class="ghost skip" id="skipBtn" type="button">Passer</button>
+  </div>
+</section>
+
+<section id="result" class="screen">
+  <div class="wrap">
+    <div class="hero" id="hero">
+      <div class="hero-in">
+        <div class="small" id="rWho"></div>
+        <div class="emb" id="rEmb"></div>
+        <h1 class="name" id="rName"></h1>
+        <div class="traits" id="rTraits"></div>
+        <p class="txt" id="rTxt"></p>
+      </div>
+    </div>
+    <div class="card" id="rCard">
+      <h3>Ton profil</h3>
+      <div id="rBars"></div>
+      <p class="note" id="rNote"></p>
+    </div>
+    <div class="actions">
+      <button class="btn" id="againBtn" type="button">Recommencer</button>
+      <button class="btn alt" id="otherBtn" type="button">Changer de joueur</button>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+/*DATA*/
+// Chaque question : [énoncé, Gryffondor, Serpentard, Poufsouffle, Serdaigle]
+const PEOPLE = {
+  berenice: {
+    name: "Bérénice",
+    q: [
+      ["Pendant la récréation, tu préfères…", "relever un défi un peu fou", "gagner à tous les coups", "jouer avec tout le monde", "inventer un nouveau jeu"],
+      ["À la gym, on te propose une figure difficile. Tu…", "essaies tout de suite, sans peur", "t'entraînes pour être la meilleure", "demandes de l'aide à une copine", "regardes bien comment on la fait"],
+      ["Une copine est triste. Tu…", "défends celle qui l'embête", "trouves un plan pour la faire rire", "restes avec elle et tu l'écoutes", "cherches une idée pour la consoler"],
+      ["Quel super-pouvoir choisis-tu ?", "être très forte", "convaincre tout le monde", "sentir ce que les autres ressentent", "tout savoir sur tout"],
+      ["Pour un exposé en classe, tu préfères…", "passer la première", "impressionner toute la classe", "travailler en équipe", "chercher plein d'informations"],
+      ["Quel animal aimerais-tu avoir ?", "un cheval sauvage", "un chat très malin", "un chien très fidèle", "un hibou savant"],
+      ["Tu voudrais qu'on dise que tu es…", "très courageuse", "très rusée", "très gentille", "très curieuse"],
+      ["Pour ton anniversaire, tu rêves de…", "une aventure extraordinaire", "être la reine de la fête", "une fête avec tous tes amis", "un grand jeu d'énigmes"],
+      ["Tu découvres une porte secrète à l'école. Tu…", "l'ouvres tout de suite", "gardes le secret pour toi", "appelles tes copines pour y aller ensemble", "cherches qui l'a construite"],
+      ["En classe, tu te sens le mieux quand…", "tu oses lever la main la première", "tu as la meilleure note", "tout le monde s'entend bien", "tu apprends un truc nouveau"],
+      ["Tu trouves un trésor dans le jardin. Tu…", "pars chercher d'autres aventures", "le gardes pour t'en servir un jour", "le partages avec tes amis", "cherches à qui il a pu appartenir"],
+      ["Tu dois choisir un cadeau pour une amie. Tu…", "trouves quelque chose d'original et amusant", "choisis le plus beau, pour impressionner", "choisis ce qu'elle aime le plus", "cherches un livre ou un jeu qui lui apprendra des choses"],
+      ["Avant le spectacle de gym, tu…", "es impatiente de monter sur scène", "veux faire la meilleure figure", "encourages tes copines", "répètes encore ton enchaînement"],
+      ["Pour te déguiser, tu choisis…", "une chevalière courageuse", "une reine qui commande", "une gentille fée", "une savante qui sait tout"]
+    ],
+    tb: [
+      ["Si tu ne pouvais garder qu'une chose…", "le courage", "la réussite", "l'amitié", "la connaissance"],
+      ["Ce que tu n'aimes vraiment pas…", "ne pas oser essayer", "perdre", "voir quelqu'un tout seul", "ne pas comprendre"],
+      ["Dans un conte, tu aimerais être…", "l'héroïne", "la plus habile", "la meilleure amie fidèle", "la magicienne qui sait tout"]
+    ],
+    res: {
+      g: "Courageuse et pleine d'élan, tu adores relever les défis, à l'école comme à la gym. Tu n'abandonnes jamais une amie.",
+      s: "Maligne et déterminée, tu sais ce que tu veux et tu travailles pour y arriver. Les chefs d'équipe, c'est toi.",
+      p: "Gentille, loyale et travailleuse, tu es une amie en or. Tout le monde se sent bien avec toi.",
+      r: "Curieuse et maline, tu adores comprendre et apprendre. Tes idées surprennent toujours."
+    }
+  },
+
+  josephine: {
+    name: "Joséphine",
+    young: true,
+    q: [
+      ["Tu rencontres une licorne. Tu…", "montes sur son dos tout de suite", "veux qu'elle soit ta licorne à toi", "lui fais un gros câlin", "lui demandes d'où elle vient"],
+      ["À la gym, tu préfères…", "sauter très haut", "faire la plus belle figure", "aider une copine", "apprendre une nouvelle figure"],
+      ["Dans la cour, tu aimes…", "courir et grimper", "être la cheffe du jeu", "jouer avec tout le monde", "inventer des histoires"],
+      ["Tu as un pouvoir magique. Tu…", "voles dans le ciel", "fais tout ce que tu veux", "rends tout le monde heureux", "parles avec les animaux"],
+      ["Ta licorne préférée est…", "une licorne qui galope vite", "une licorne avec une couronne", "une licorne toute douce", "une licorne qui sait plein de secrets"],
+      ["Une copine pleure. Tu…", "lui dis : « Viens, on part à l'aventure ! »", "lui trouves un jeu pour la faire rire", "lui fais un câlin", "lui demandes pourquoi elle pleure"],
+      ["Pour ton anniversaire, tu veux…", "une chasse au trésor", "être la reine de la fête", "inviter tous tes amis", "un jeu de devinettes"],
+      ["Dans la forêt, tu trouves un œuf. Tu…", "l'emportes pour une aventure", "le gardes rien que pour toi", "le réchauffes tout doucement", "le regardes de très près"],
+      ["Au parc, tu préfères…", "le plus grand toboggan", "gagner la course", "jouer avec une amie", "regarder les petites bêtes"],
+      ["Tu voudrais être…", "très courageuse", "la meilleure de toutes", "très gentille", "très maligne"]
+    ],
+    tb: [
+      ["Tu choisis…", "une cape de héros", "une couronne", "un doudou", "un livre d'images"],
+      ["Tu aimes mieux…", "grimper dans un arbre", "gagner un jeu", "faire un câlin", "poser plein de questions"],
+      ["Dans ton château, il y a…", "une grande tour pour grimper", "un trône", "une grande table pour tes amis", "une bibliothèque secrète"]
+    ],
+    res: {
+      g: "Tu es courageuse comme une licorne qui galope vite ! Tu adores sauter, grimper et essayer des choses nouvelles.",
+      s: "Tu es maligne et tu sais ce que tu veux ! Comme une licorne avec une couronne, tu aimes être la cheffe.",
+      p: "Tu es douce et gentille comme une licorne ! Tes amies t'adorent.",
+      r: "Tu es curieuse et très maline ! Comme une licorne magique, tu connais plein de secrets."
+    }
+  },
+  thierry: {
+    name: "Thierry",
+    q: [
+      ["Un souci technique surgit à la dernière minute. Tu…", "fonces le régler sur le terrain", "prends les commandes de l'équipe", "rassures tout le monde et on s'y met", "reprends les plans pour comprendre"],
+      ["Sur le green, un coup très délicat. Tu…", "tentes le coup audacieux", "vises la victoire sur le parcours", "penses surtout au plaisir de la partie", "calcules la pente et le vent"],
+      ["Pour un repas de famille, tu cuisines…", "une recette jamais testée", "un menu pour épater les invités", "le plat préféré de chacun", "une recette pesée au gramme près"],
+      ["Chez Grand Frais, tu choisis tes produits…", "en goûtant ce que tu ne connais pas", "en repérant la meilleure affaire", "en pensant aux goûts de la famille", "en comparant les origines"],
+      ["Ta plus grande fierté chez Airbus ?", "avoir relevé un défi « impossible »", "avoir mené un projet difficile", "l'esprit d'équipe", "avoir maîtrisé un point technique ardu"],
+      ["Ce qui compte le plus pour toi, c'est…", "le courage", "la réussite", "la loyauté", "la connaissance"],
+      ["Une journée de retraite parfaite, c'est…", "une nouvelle aventure", "une belle victoire au golf", "un déjeuner avec toute la famille", "apprendre quelque chose de nouveau"],
+      ["Avec tes petits-enfants, tu es celui qui…", "les emmène vers l'aventure", "leur apprend à gagner aux jeux", "les chouchoute en cuisine", "leur explique comment ça marche"],
+      ["Quand un nouveau arrive dans un groupe, tu…", "le lances direct dans l'action", "repères ce qu'il peut t'apporter", "l'accueilles chaleureusement", "lui expliques comment tout fonctionne"],
+      ["Avant un grand départ en voyage, tu…", "improvises en route", "réserves ce qu'il y a de mieux", "t'assures que tout le monde est prêt", "vérifies deux fois les documents et la météo"],
+      ["Un partenaire de golf rate un coup facile. Tu…", "dis : « Allez, on tente le suivant ! »", "gardes pour toi que tu es meilleur", "l'encourages gentiment", "lui donnes un conseil de technique"],
+      ["Une recette rate. Tu…", "recommences avec plus d'audace", "la sauves avec un coup de génie", "la sers quand même, avec le sourire", "cherches ce qui n'a pas marché"],
+      ["Ce qui te fascine le plus dans un avion…", "la liberté de voler", "la puissance et la performance", "le travail de milliers de personnes ensemble", "la science qui le fait tenir en l'air"],
+      ["Une idée folle est proposée en famille. Tu…", "dis oui tout de suite", "en prends la direction", "demandes ce que veulent les autres", "demandes à voir les détails"]
+    ],
+    tb: [
+      ["Au fond, tu préfères être…", "admiré pour ton courage", "respecté pour ta réussite", "aimé pour ta générosité", "reconnu pour ton savoir"],
+      ["Ce que tu supportes le moins…", "la peur de se lancer", "l'échec", "voir quelqu'un laissé de côté", "le travail bâclé"],
+      ["Ta plus belle réussite de retraité sera…", "une aventure inoubliable", "une coupe de golf", "une famille réunie", "un savoir transmis"]
+    ],
+    res: {
+      g: "Tu fonces quand il faut relever un défi, au sol comme dans le ciel. Le courage guide tes choix.",
+      s: "Stratège dans l'âme, tu sais où tu vas et comment y arriver, sur un chantier comme sur un parcours de golf.",
+      p: "Généreux et fidèle, tu rassembles les gens autour de toi, surtout autour d'une table. Ta famille passe avant tout.",
+      r: "Rigoureux et curieux, tu aimes comprendre comment les choses fonctionnent, d'un avion à une recette."
+    }
+  },
+  francoise: {
+    name: "Mamie Françoise",
+    q: [
+      ["Un petit n'arrive pas à lire un mot. Tu…", "le pousses à oser essayer", "inventes un défi pour le motiver", "l'encourages doucement, à son rythme", "cherches la méthode qui lui convient"],
+      ["Aux jeux avec tes petits-enfants, tu…", "lances un grand défi", "veux que ton équipe gagne", "veilles à ce que chacun s'amuse", "glisses un petit exercice malin"],
+      ["Tu es en retard à un rendez-vous. Tu…", "arrives en courant, sans stress", "as déjà une bonne excuse prête", "préviens tout le monde gentiment", "te promets de mieux calculer"],
+      ["Au festival de cinéma d'Auch, tu…", "fonces voir un film surprise", "organises les meilleures journées", "choisis un film à partager en famille", "épluches le programme séance par séance"],
+      ["Au golf, ce que tu préfères, c'est…", "les trous les plus difficiles", "battre tes partenaires", "la bonne ambiance entre amis", "progresser coup après coup"],
+      ["Ta plus grande fierté d'enseignante ?", "avoir aidé un enfant en difficulté", "avoir mené ta classe avec talent", "avoir fait aimer l'école à tous", "avoir appris à lire à des dizaines d'enfants"],
+      ["Pour un week-end, tu rêves de…", "une escapade improvisée", "un week-end où tu mènes la danse", "un week-end tous ensemble", "une visite de musée ou d'expo"],
+      ["Ce qui compte le plus pour toi, c'est…", "le courage", "la réussite", "la loyauté", "la connaissance"],
+      ["Un élève chahute pendant la classe. Tu…", "lui parles franchement, sans détour", "reprends la main avec autorité", "cherches à comprendre ce qui ne va pas", "adaptes l'activité pour l'intéresser"],
+      ["À la sortie du cinéma, tu aimes…", "parler de l'aventure vécue", "dire quel film mérite un prix", "partager ce que tu as ressenti", "décortiquer l'histoire et la mise en scène"],
+      ["Une réunion de famille est à organiser. Tu…", "proposes un lieu inattendu", "prends l'organisation en main", "demandes à chacun ses envies", "fais un tableau avec les dates de tous"],
+      ["Tes petits-enfants font une bêtise. Tu…", "ris en secret de leur audace", "leur fais comprendre qui décide", "les consoles avant de gronder", "leur fais chercher pourquoi c'était une erreur"],
+      ["Sur le parcours de golf, un orage arrive. Tu…", "continues jusqu'au dernier moment", "calcules si tu peux finir ta partie", "mets d'abord tes amis à l'abri", "consultes la météo pour décider"],
+      ["Dans ta valise pour un séjour, il y a toujours…", "de quoi improviser", "ta plus belle tenue, au cas où", "un petit cadeau pour chacun", "un livre et ton carnet"]
+    ],
+    tb: [
+      ["Si on te décrivait en un mot…", "intrépide", "déterminée", "chaleureuse", "érudite"],
+      ["Ce que tu détestes le plus…", "l'ennui et la routine", "perdre", "l'indifférence", "l'ignorance"],
+      ["Ton plus beau souvenir d'école…", "une sortie pleine de surprises", "un concours gagné par ta classe", "un jour où tous les élèves étaient heureux", "le jour où un enfant a enfin su lire"]
+    ],
+    res: {
+      g: "Audacieuse et généreuse, tu fonces pour les autres, en classe, au golf ou en voyage.",
+      s: "Stratège et déterminée, tu sais motiver ton monde et mener ton équipe jusqu'à la victoire.",
+      p: "Patiente et bienveillante, tu as fait aimer l'école à des générations d'enfants. Ton cœur rassemble la famille.",
+      r: "Curieuse et passionnée de transmission, tu transformes chaque jeu en leçon et chaque film en découverte."
+    }
+  },
+  mamiedo: {
+    name: "Mamie Do",
+    q: [
+      ["Tu arrives en gare pour voir tes petites-filles. Tu…", "cours vers elles à bras ouverts", "as déjà prévu le programme de la journée", "as une petite attention pour chacune", "as un jeu à leur faire découvrir"],
+      ["Pour ton prochain voyage d'hiver, tu choisis…", "une destination lointaine et sauvage", "le plus bel hôtel au soleil", "un endroit où retrouver des amis", "un pays à découvrir pour son histoire"],
+      ["Dans le train, tu…", "rêves déjà de la prochaine aventure", "organises ton emploi du temps", "discutes avec ton voisin", "lis ou regardes le paysage en détail"],
+      ["Autour d'une bière, tu aimes…", "raconter tes plus folles aventures", "mener la conversation", "partager un bon moment entre amis", "goûter une nouvelle bière et savoir comment elle est brassée"],
+      ["Quand tu joues avec les enfants, tu…", "inventes les défis les plus fous", "joues pour gagner, mais en riant", "t'assures que tout le monde s'amuse", "leur apprends un jeu nouveau"],
+      ["Il fait froid et gris. Tu…", "files au soleil sur un coup de tête", "prépares un séjour au chaud, bien organisé", "invites la famille à se réunir", "t'informes sur la meilleure destination"],
+      ["Ce qui compte le plus pour toi, c'est…", "le courage", "la réussite", "la loyauté", "la connaissance"],
+      ["Ton train est en retard. Tu…", "profites de l'imprévu", "cherches vite une solution de remplacement", "préviens ceux qui t'attendent", "consultes les horaires et les options"],
+      ["Le soir, avec les enfants, tu…", "racontes une aventure palpitante", "gagnes la dernière partie", "fais un gros câlin", "lis une histoire pleine de découvertes"],
+      ["Dans un pays lointain, tu…", "t'enfonces dans l'inconnu", "trouves la meilleure table", "te lies d'amitié avec les habitants", "visites les musées et lis les guides"],
+      ["Tu prépares une surprise pour tes petites-filles. Tu…", "organises une chasse au trésor", "mets en scène un grand spectacle", "prépares leur goûter préféré", "inventes une énigme"],
+      ["Au moment de dire au revoir à la gare, tu…", "promets déjà la prochaine aventure", "fixes la date de la prochaine visite", "les serres fort dans tes bras", "leur donnes un livre pour le trajet"],
+      ["Avant de partir au soleil, tu…", "prends juste un sac, le reste on verra", "réserves tout à l'avance", "demandes ce qui ferait plaisir à ta famille", "te renseignes sur la culture du pays"],
+      ["Ton souvenir de voyage préféré, c'est…", "une aventure inattendue", "un voyage de rêve parfaitement réussi", "un moment partagé avec ceux que tu aimes", "une découverte qui t'a appris quelque chose"]
+    ],
+    tb: [
+      ["Tu préfères être…", "libre comme le vent", "admirée de tous", "entourée de tous les tiens", "curieuse de tout"],
+      ["Ce que tu supportes le moins…", "rester au même endroit", "les projets ratés", "se quitter fâchés", "ne pas comprendre"],
+      ["Le plus beau cadeau, c'est…", "un billet pour l'aventure", "un trophée", "un dessin de tes petites-filles", "un livre rare"]
+    ],
+    res: {
+      g: "Aventurière dans l'âme, tu files vers le soleil et l'inconnu, et tu entraînes les enfants dans tes jeux.",
+      s: "Organisatrice née, tu sais ce que tu veux et tu mènes tout ton petit monde avec classe.",
+      p: "Chaleureuse et fidèle, tu prends le train pour serrer tes petites-filles dans tes bras. La famille passe avant tout.",
+      r: "Curieuse de tout, tu voyages pour découvrir, comprendre et transmettre."
+    }
+  },
+  valerie: {
+    name: "Valérie",
+    q: [
+      ["Une journée entière sans programme. Tu…", "pars à l'aventure, sans carte", "avances sur un de tes projets", "la passes avec ceux que tu aimes", "apprends quelque chose de nouveau"],
+      ["Une proche est très stressée. Tu…", "l'emmènes marcher en pleine nature", "lui proposes un plan pour s'en sortir", "lui proposes un massage et ton écoute", "cherches ce qui cause son stress"],
+      ["Pour ton prochain voyage, tu choisis…", "un endroit sauvage, loin de tout", "un lieu pour nouer des contacts", "un lieu pour retrouver tes proches", "un pays à découvrir pour sa culture"],
+      ["Le soleil de Corse te manque. Tu…", "fais ta valise sur un coup de tête", "prépares un plan pour y vivre", "invites ta famille là-bas", "cherches la meilleure région pour vivre"],
+      ["Pour manger sainement, tu…", "testes un nouveau régime sans hésiter", "tiens une vraie discipline", "cuisines pour ceux que tu aimes", "lis toutes les étiquettes"],
+      ["Ton diplôme d'école de commerce, c'est…", "un défi relevé, puis tu as changé de voie", "un atout pour tous tes projets", "le souvenir de belles rencontres", "la preuve que tu aimes apprendre"],
+      ["Pour te ressourcer, tu préfères…", "une randonnée sauvage au lever du jour", "une routine bien tenue chaque matin", "un moment de yoga avec des proches", "découvrir une nouvelle pratique bien-être"],
+      ["Ce qui compte le plus pour toi, c'est…", "la liberté", "la réussite", "le bien-être des autres", "la connaissance"],
+      ["Une élève n'arrive pas à faire une posture de yoga. Tu…", "l'invites à oser dépasser sa peur", "fixes un objectif précis pour progresser", "la rassures et ajustes avec douceur", "lui expliques le mouvement en détail"],
+      ["Une cliente te demande un massage sur mesure. Tu…", "te fies à ton intuition du moment", "vises le résultat le plus efficace", "es à l'écoute de ses besoins", "t'appuies sur ce que tu sais du corps"],
+      ["En Suisse, l'hiver est long. Tu…", "pars à la montagne te dépasser", "planifies tes escapades au soleil", "organises des soirées avec tes proches", "profites pour lire et te former"],
+      ["Au marché, tu remarques un produit inconnu. Tu…", "le goûtes tout de suite", "demandes d'où vient le meilleur", "en achètes pour les autres", "lis sa composition en détail"],
+      ["Tes études étaient très variées. Pour toi, c'est…", "une aventure intellectuelle", "un tremplin vers de grands projets", "une façon de mieux comprendre les gens", "le plaisir de comprendre le monde"],
+      ["Au bord de la mer en Corse, tu…", "plonges dans l'eau, sans hésiter", "organises la journée de A à Z", "partages un moment calme avec tes proches", "observes la faune et la flore"]
+    ],
+    tb: [
+      ["Ce dont tu as le plus besoin…", "de liberté", "d'accomplissement", "de paix et d'harmonie", "de comprendre"],
+      ["Ce qui te dérange le plus…", "se sentir enfermée", "manquer d'ambition", "voir quelqu'un souffrir", "l'approximatif"],
+      ["Si tu devais enseigner une seule chose…", "oser vivre sa vie", "se fixer des objectifs et les atteindre", "prendre soin de soi et des autres", "comprendre le monde avec curiosité"]
+    ],
+    res: {
+      g: "Libre et audacieuse, tu suis ton intuition et tu aimes l'aventure, loin des chemins tout tracés.",
+      s: "Déterminée et lucide, tu sais où tu veux aller, avec une vraie discipline.",
+      p: "Apaisante et bienveillante, proche de la nature et des gens, tu prends soin des autres comme de toi.",
+      r: "Curieuse et éclectique, tu aimes apprendre, comprendre et goûter à tout."
+    }
+  }
+};
+const ORDER = ["g", "s", "p", "r"];
+const HOUSES = {
+  g: { name: "Gryffondor", sym: "●", bg: "#a4161f", fg: "#ffffff", traits: "Courage · Audace · Loyauté" },
+  s: { name: "Serpentard", sym: "▲", bg: "#1d6b45", fg: "#ffffff", traits: "Ambition · Ruse · Détermination" },
+  p: { name: "Poufsouffle", sym: "■", bg: "#f0b323", fg: "#0f1430", traits: "Loyauté · Patience · Justice" },
+  r: { name: "Serdaigle", sym: "★", bg: "#254f9e", fg: "#ffffff", traits: "Sagesse · Curiosité · Esprit" }
+};
+/*END*/
+</script>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var S = null;           // état de la partie
+  var timers = [];
+
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function show(id) {
+    var list = document.querySelectorAll(".screen");
+    for (var i = 0; i < list.length; i++) list[i].classList.toggle("on", list[i].id === id);
+    if (id === "welcome") document.body.classList.remove("young");
+    var el = $(id); if (el) el.scrollTop = 0;
+  }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+  function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+
+  function emblem(k, color) {
+    var shapes = {
+      g: '<circle cx="60" cy="60" r="26" fill="' + color + '"/>',
+      s: '<polygon points="60,32 90,84 30,84" fill="' + color + '"/>',
+      p: '<rect x="34" y="34" width="52" height="52" rx="4" fill="' + color + '"/>',
+      r: '<polygon points="60,28 68,50 92,51 73,66 80,90 60,76 40,90 47,66 28,51 52,50" fill="' + color + '"/>'
+    };
+    return '<svg class="emb" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="none" stroke="' + color + '" stroke-width="4"/><circle cx="60" cy="60" r="47" fill="none" stroke="' + color + '" stroke-width="1.5" opacity=".6"/>' + shapes[k] + '</svg>';
+  }
+
+  /* ---------- Accueil ---------- */
+  function buildWho() {
+    var g = $("whoGrid");
+    g.innerHTML = "";
+    Object.keys(PEOPLE).forEach(function (key) {
+      var p = PEOPLE[key];
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "who";
+      var ini = document.createElement("span"); ini.className = "ini"; ini.setAttribute("aria-hidden", "true");
+      ini.textContent = p.name.replace("Mamie ", "").charAt(0);
+      var nm = document.createElement("span"); nm.textContent = p.name;
+      b.appendChild(ini); b.appendChild(nm);
+      b.addEventListener("click", function () { start(key); });
+      g.appendChild(b);
+    });
+  }
+
+  /* ---------- Partie ---------- */
+  function start(key) {
+    clearTimers(); stopSpeak();
+    var P = PEOPLE[key];
+    document.body.classList.toggle("young", !!P.young);
+    S = {
+      key: key, P: P, i: 0, mode: "main", tied: [], tbQ: null, tbPick: null,
+      qs: shuffle(P.q).map(function (q) {
+        return { t: q[0], opts: shuffle(ORDER.map(function (h, j) { return { h: h, t: q[j + 1] }; })) };
+      }),
+      ans: []
+    };
+    show("quiz");
+    renderQ();
+  }
+
+  function cur() {
+    if (S.mode === "tb") {
+      var q = S.tbQ;
+      return { t: q.t, opts: q.opts, picked: S.tbPick };
+    }
+    var c = S.qs[S.i];
+    return { t: c.t, opts: c.opts, picked: S.ans[S.i] };
+  }
+
+  function renderQ() {
+    var c = cur();
+    var total = S.qs.length;
+    var isTb = S.mode === "tb";
+    $("hesite").classList.toggle("on", isTb);
+    $("progLabel").textContent = isTb ? "Question de départage" : "Question " + (S.i + 1) + " sur " + total;
+    var pct = isTb ? 100 : Math.round((S.i / total) * 100);
+    $("fill").style.width = pct + "%";
+    $("track").setAttribute("aria-valuenow", pct);
+    $("qText").textContent = c.t;
+    var box = $("answers");
+    box.innerHTML = "";
+    var letters = ["A", "B", "C", "D"];
+    c.opts.forEach(function (o, idx) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "ans" + (c.picked === o.h ? " picked" : "");
+      var k = document.createElement("span"); k.className = "k"; k.textContent = letters[idx]; k.setAttribute("aria-hidden", "true");
+      var t = document.createElement("span"); t.textContent = o.t.charAt(0).toUpperCase() + o.t.slice(1);
+      b.appendChild(k); b.appendChild(t);
+      b.addEventListener("click", function () { pick(o.h, b); });
+      box.appendChild(b);
+    });
+    $("quiz").scrollTop = 0;
+  }
+
+  var locked = false;
+  function pick(h, btn) {
+    if (locked) return;
+    locked = true;
+    var all = $("answers").children;
+    for (var i = 0; i < all.length; i++) all[i].classList.remove("picked");
+    btn.classList.add("picked");
+    later(function () { locked = false; answer(h); }, reduce ? 0 : 380);
+  }
+
+  function scores() {
+    var sc = { g: 0, s: 0, p: 0, r: 0 };
+    S.ans.forEach(function (h) { if (h) sc[h]++; });
+    return sc;
+  }
+
+  function answer(h) {
+    stopSpeak();
+    if (S.mode === "tb") {
+      S.tbPick = h;
+      S.tieWinner = h;
+      finish();
+      return;
+    }
+    S.ans[S.i] = h;
+    if (S.i < S.qs.length - 1) { S.i++; renderQ(); return; }
+    // Fin des questions : y a-t-il égalité en tête ?
+    var sc = scores();
+    var max = Math.max(sc.g, sc.s, sc.p, sc.r);
+    var tied = ORDER.filter(function (k) { return sc[k] === max; });
+    if (tied.length > 1) {
+      S.tied = tied;
+      var raw = shuffle(S.P.tb)[0];
+      var opts = ORDER.map(function (k, j) { return { h: k, t: raw[j + 1] }; })
+        .filter(function (o) { return tied.indexOf(o.h) !== -1; });
+      S.tbQ = { t: raw[0], opts: shuffle(opts) };
+      S.mode = "tb";
+      renderQ();
+    } else {
+      finish();
+    }
+  }
+
+  $("backBtn").addEventListener("click", function () {
+    if (locked) return;
+    stopSpeak();
+    if (S.mode === "tb") { S.mode = "main"; S.tbPick = null; renderQ(); return; }
+    if (S.i === 0) { clearTimers(); show("welcome"); return; }
+    S.i--; renderQ();
+  });
+
+  /* ---------- Voix ---------- */
+  function stopSpeak() { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
+  function speak(text) {
+    try {
+      var ss = window.speechSynthesis; if (!ss) return;
+      ss.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "fr-FR"; u.rate = 0.92;
+      var v = ss.getVoices().filter(function (x) { return /^fr/i.test(x.lang); })[0];
+      if (v) u.voice = v;
+      ss.speak(u);
+    } catch (e) {}
+  }
+  if (!("speechSynthesis" in window)) $("listenBtn").style.display = "none";
+  $("listenBtn").addEventListener("click", function () {
+    var c = cur(), letters = ["A", "B", "C", "D"];
+    var txt = c.t + " " + c.opts.map(function (o, i) { return "Réponse " + letters[i] + " : " + o.t + "."; }).join(" ");
+    speak(txt);
+  });
+
+  /* ---------- Suspense puis résultat ---------- */
+  function finish() {
+    var sc = scores();
+    S.sc = sc;
+    var max = Math.max(sc.g, sc.s, sc.p, sc.r);
+    var win = S.tieWinner || ORDER.filter(function (k) { return sc[k] === max; })[0];
+    S.win = win;
+    show("wait");
+    var lines = ["Hmm…", "Voyons voir…", "Je vois… beaucoup de choses…", "Tu es bien difficile à placer…", "Ah ! Je sais !"];
+    var el = $("waitLine"), i = 0;
+    function step() {
+      if (i >= lines.length) { reveal(); return; }
+      el.textContent = lines[i++];
+      later(step, reduce ? 500 : 1100);
+    }
+    step();
+  }
+  $("skipBtn").addEventListener("click", function () { clearTimers(); reveal(); });
+
+  function reveal() {
+    clearTimers();
+    var k = S.win, H = HOUSES[k], sc = S.sc, P = S.P;
+    var hero = $("hero");
+    hero.style.setProperty("--hc", H.bg);
+    hero.style.setProperty("--hi", H.fg);
+    $("rWho").textContent = P.name + ", ta maison est…";
+    $("rEmb").innerHTML = emblem(k, H.fg);
+    $("rName").textContent = H.name + " !";
+    $("rTraits").textContent = H.traits;
+    $("rTxt").textContent = P.res[k];
+    var total = S.qs.length;
+    var bars = $("rBars");
+    bars.innerHTML = "";
+    var ranked = ORDER.slice().sort(function (a, b) { return sc[b] - sc[a] || (a === k ? -1 : b === k ? 1 : 0); });
+    ranked.forEach(function (h) {
+      var pc = Math.round(sc[h] / total * 100);
+      var row = document.createElement("div"); row.className = "row";
+      row.innerHTML = '<div class="lab"><span aria-hidden="true">' + HOUSES[h].sym + '</span><span>' + HOUSES[h].name + '</span></div>' +
+        '<div class="meter"><i style="background:' + HOUSES[h].bg + '" data-w="' + pc + '"></i></div><div class="pc">' + pc + ' %</div>';
+      bars.appendChild(row);
+    });
+    var note = "";
+    if (S.tieWinner) {
+      var names = S.tied.map(function (h) { return HOUSES[h].name; });
+      note = "Égalité entre " + names.join(" et ") + " : ta réponse à la dernière question a tranché.";
+    } else {
+      var second = ranked.filter(function (h) { return h !== k; })[0];
+      if (sc[second] > 0) note = "Ta deuxième maison : " + HOUSES[second].name + ".";
+    }
+    $("rNote").textContent = note;
+    show("result");
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        var m = bars.querySelectorAll("i");
+        for (var i = 0; i < m.length; i++) m[i].style.width = m[i].getAttribute("data-w") + "%";
+      });
+    });
+  }
+
+  $("againBtn").addEventListener("click", function () { start(S.key); });
+  $("otherBtn").addEventListener("click", function () { clearTimers(); stopSpeak(); show("welcome"); });
+
+  buildWho();
+
+  /* ---------- Bougies flottantes ---------- */
+  (function () {
+    var cv = $("candles"), cx = cv.getContext("2d"), W = 0, H = 0, dpr = 1, dots = [], raf = 0;
+    function size() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function init() {
+      dots = [];
+      var n = Math.max(14, Math.min(32, Math.round(W / 40)));
+      for (var i = 0; i < n; i++) dots.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 2 + Math.random() * 3.5, v: 6 + Math.random() * 12,
+        ph: Math.random() * 6.28, sw: 8 + Math.random() * 18
+      });
+    }
+    function draw(t) {
+      cx.clearRect(0, 0, W, H);
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i];
+        var a = 0.35 + 0.35 * Math.sin(t / 700 + d.ph);
+        var x = d.x + Math.sin(t / 2400 + d.ph) * d.sw;
+        var g = cx.createRadialGradient(x, d.y, 0, x, d.y, d.r * 7);
+        g.addColorStop(0, "rgba(255,214,120," + a + ")");
+        g.addColorStop(1, "rgba(255,214,120,0)");
+        cx.fillStyle = g;
+        cx.beginPath(); cx.arc(x, d.y, d.r * 7, 0, 6.283); cx.fill();
+        cx.fillStyle = "rgba(255,240,200," + Math.min(1, a + 0.3) + ")";
+        cx.beginPath(); cx.arc(x, d.y, d.r * 0.6, 0, 6.283); cx.fill();
+      }
+    }
+    var last = 0;
+    function loop(t) {
+      var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i];
+        d.y -= d.v * dt;
+        if (d.y < -30) { d.y = H + 30; d.x = Math.random() * W; }
+      }
+      draw(t);
+      raf = requestAnimationFrame(loop);
+    }
+    size(); init();
+    window.addEventListener("resize", function () { size(); init(); if (reduce) draw(0); });
+    if (reduce) { draw(0); }
+    else {
+      raf = requestAnimationFrame(loop);
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) cancelAnimationFrame(raf); else { last = performance.now(); raf = requestAnimationFrame(loop); }
+      });
+    }
+  })();
+
+  /* ---------- Icône d'écran d'accueil (iPad) ---------- */
+  try {
+    var c = document.createElement("canvas"); c.width = c.height = 180;
+    var x = c.getContext("2d");
+    x.fillStyle = "#0f1430"; x.fillRect(0, 0, 180, 180);
+    x.strokeStyle = "#f0c35a"; x.lineWidth = 6;
+    x.beginPath(); x.arc(90, 90, 66, 0, 6.283); x.stroke();
+    x.fillStyle = "#f0c35a"; x.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var rr = i % 2 ? 22 : 50, an = -Math.PI / 2 + i * Math.PI / 5;
+      x.lineTo(90 + rr * Math.cos(an), 92 + rr * Math.sin(an));
+    }
+    x.closePath(); x.fill();
+    var url = c.toDataURL("image/png");
+    ["apple-touch-icon", "icon"].forEach(function (rel) {
+      var l = document.createElement("link"); l.rel = rel; l.href = url; document.head.appendChild(l);
+    });
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
