@@ -273,6 +273,36 @@ const PEOPLE = {
       r: "Tu es curieuse et très maline ! Comme une licorne magique, tu connais plein de secrets."
     }
   },
+  cecile: {
+    name: "Maman Cécile",
+    q: [
+      ["Un médecin te confie son dossier, très inquiet. Tu…", "le rassures : on ira au combat ensemble", "évalues la meilleure stratégie", "prends le temps de l'écouter", "demandes toutes les pièces du dossier"],
+      ["Face à un dossier médical de 800 pages, tu…", "vas droit à l'essentiel", "cherches la faille de l'adversaire", "en discutes avec ton équipe", "le lis en entier, crayon en main"],
+      ["Avant une audience, tu es surtout…", "prête à monter au front", "concentrée sur ton plan", "attentive à la sérénité de ton client", "en train de relire la jurisprudence"],
+      ["L'expert judiciaire rend un rapport défavorable. Tu…", "le contestes avec fermeté", "prépares une contre-attaque habile", "prépares ton client à la suite", "épluches sa méthode, ligne à ligne"],
+      ["Ta plus grande fierté au travail, c'est…", "avoir défendu une cause « perdue »", "avoir gagné un dossier difficile", "avoir soutenu un médecin dans l'épreuve", "avoir maîtrisé un point de droit ardu"],
+      ["Face à la famille d'un patient endeuillée, tu…", "tiens ta ligne, par devoir", "gardes la maîtrise de la négociation", "restes humaine et à l'écoute", "t'en tiens aux faits établis"],
+      ["Ton arme secrète de plaidoirie, c'est…", "l'audace de plaider sans notes", "l'art de la nuance qui retourne la salle", "ta sincérité devant le juge", "une connaissance parfaite du dossier"],
+      ["Ce qui compte le plus pour toi, c'est…", "le courage", "la réussite", "la loyauté", "la connaissance"],
+      ["En natation synchronisée, tu aimais surtout…", "les figures les plus audacieuses", "être la meilleure du ballet", "nager en parfaite harmonie avec l'équipe", "la précision de chaque mouvement"],
+      ["Pour une sortie running avec Margaux, tu…", "proposes un parcours plus dur", "veux battre ton chrono", "papotes tout le long", "analyses ton rythme et ta respiration"],
+      ["Ton épaule te fait mal. Tu…", "cours quand même, doucement", "cherches le meilleur kiné et un plan de reprise", "t'écoutes et te reposes sans culpabiliser", "te renseignes sur la cause exacte"],
+      ["Au départ du semi-marathon RuninLyon, tu…", "t'élances, prête à tout donner", "vises un temps précis", "profites de l'ambiance et des encouragements", "as étudié le parcours et ton allure"],
+      ["Un week-end à Lyon, dans ton quartier, tu…", "improvises une escapade sur un coup de tête", "choisis la meilleure table du quartier", "retrouves tes proches au parc de la Tête d'Or", "visites une expo ou un musée"],
+      ["Pour tes deux filles, tu rêves surtout…", "qu'elles osent tout", "qu'elles réussissent ce qu'elles entreprennent", "qu'elles soient heureuses et entourées", "qu'elles gardent leur curiosité"]
+    ],
+    tb: [
+      ["Dans un procès, tu préfères être…", "celle qui ose plaider l'impossible", "celle qui gagne", "celle qui protège", "celle qui connaît le mieux le droit"],
+      ["Ce que tu supportes le moins…", "baisser les bras", "perdre sans avoir tout tenté", "l'indifférence", "l'à-peu-près"],
+      ["Au bout d'une longue course…", "tu as tout donné", "tu as battu ton record", "tu es contente de l'avoir partagée", "tu as compris comment mieux courir"]
+    ],
+    res: {
+      g: "Audacieuse, tu plaides avec courage, même les causes difficiles, et tu fonces aussi sur la route.",
+      s: "Stratège et déterminée, tu construis ton dossier et vises ton objectif, au tribunal comme au chrono.",
+      p: "Humaine et loyale, tu protèges ceux que tu défends et tu gardes toujours du temps pour ta famille.",
+      r: "Rigoureuse et érudite, tu maîtrises chaque pièce du dossier et tu aimes comprendre en profondeur."
+    }
+  },
   thierry: {
     name: "Thierry",
     q: [
@@ -447,7 +477,7 @@ const HOUSES = {
       var b = document.createElement("button");
       b.type = "button"; b.className = "who";
       var ini = document.createElement("span"); ini.className = "ini"; ini.setAttribute("aria-hidden", "true");
-      ini.textContent = p.name.replace("Mamie ", "").charAt(0);
+      ini.textContent = p.name.replace(/^(Mamie|Maman) /, "").charAt(0);
       var nm = document.createElement("span"); nm.textContent = p.name;
       b.appendChild(ini); b.appendChild(nm);
       b.addEventListener("click", function () { start(key); });
